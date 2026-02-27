@@ -1,59 +1,43 @@
-package Testing;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.chrome.ChromeDriver;
+package tests;
+
+
 import org.testng.Assert;
-import org.testng.annotations.AfterMethod;
-import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
+import base.BaseTest;
+import pages.LoginPage;
+import utils.DataUtils;
 
-public class LoginTest {
+public class LoginTest extends BaseTest {
 
-    WebDriver driver;
+    @Test(dataProvider = "sauceLoginData",
+          dataProviderClass = DataUtils.class)
 
-    @BeforeMethod
-    public void setup() {
+    public void loginTest(String username, String password, String exp) {
 
-        // TODO 1: Initialize ChromeDriver
-        driver = new ChromeDriver();
+        LoginPage lp = new LoginPage();
+        lp.login(username, password);
 
-        // TODO 2: Maximize browser window
-        driver.manage().window().maximize();
+        if (exp.equals("success")) {
 
-        // TODO 3: Navigate to https://the-internet.herokuapp.com/login
-        driver.get("https://the-internet.herokuapp.com/login");
-    }
+            Assert.assertTrue(lp.getCurrentURL().contains("inventory"),
+                    "Expected successful login");
+        	//Assert.assertTrue(lp.getCurrentURL().contains("wrongpage"));
 
-    @Test
-    public void verifyValidLogin() {
+        } else if (exp.equals("error")) {
 
-        // TODO 4: Locate username field using By.id and enter username
-        driver.findElement(By.id("username"))
-              .sendKeys("tomsmith");
+            Assert.assertTrue(lp.getErrorMessage().contains("Username and password do not match"),
+                    "Expected authentication error");
 
-        // TODO 5: Locate password field using By.name and enter password
-        driver.findElement(By.name("password"))
-              .sendKeys("SuperSecretPassword!");
+        } else if (exp.equals("validation")) {
 
-        // TODO 6: Locate login button using By.xpath and click it
-        driver.findElement(By.xpath("//button[@type='submit']"))
-              .click();
+            Assert.assertTrue(lp.getErrorMessage().contains("Username is required"),
+                    "Expected validation for empty fields");
 
-        // TODO 7: Capture the success message displayed after login
-        String successMessage = driver.findElement(By.id("flash"))
-                                      .getText();
+        } else if (exp.equals("locked")) {
 
-        // TODO 8: Verify success message contains
-        // "You logged into a secure area" using TestNG Assert
-        Assert.assertTrue(successMessage.contains("You logged into a secure area"),
-                "Login failed - Success message not displayed.");
-    }
-
-    @AfterMethod
-    public void tearDown() {
-
-        // TODO 9: Close the browser
-        driver.quit();
+            Assert.assertTrue(lp.getErrorMessage().contains("locked out"),
+                    "Expected locked out message");
+        }
     }
 }
 
